@@ -1,0 +1,26 @@
+# Entornos
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datos derivados (se regeneran desde data/raw)
+data/interim/*
+data/processed/*
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# Modelos serializados
+models/*.pkl
+models/*.joblib
+
+# Sistema
+.DS_Store
+
+# Reportes generados automáticamente
+reports/figures/*.png
+!reports/figures/.gitkeep

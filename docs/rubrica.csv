@@ -1,0 +1,16 @@
+Criterio;%;Level 4: Outstanding (4.5 - 5);Level 3: Proficient (3.8 - 4.5);Level 2: Developing (3 - 3.8);Level 1: Beginning (0 - 3);;;;;;
+1. Claridad y Rigor en el Análisis;20%;El EDA está bien estructurado, con gráficos claros y justificaciones sólidas y profundas sobre cada decisión de preprocesamiento. ;El EDA está completo y ordenado, con justificaciones adecuadas para las decisiones tomadas.;El EDA presenta cierta estructura pero carece de justificaciones claras o consistencia en las decisiones.;El EDA es superficial, desorganizado o con ausencia de justificaciones relevantes.;;;;;;
+2. Desarrollo y Ajuste de los Modelos;20%;"Implementación e interpretación correcta de modelos; se interpretan correctamente los resultados, se discuten supuestos y se analizan las variables relevantes.";"Modelos correctamente implementados; interpretación y análisis adecuados, aunque con menor profundidad.";Modelos funcionales, pero con errores de interpretación o sin discusión de supuestos/variables.;"Modelos mal implementados o no interpretados; sin relación con los objetivos del taller.";;;;;;
+3. Validación y Métricas;20%;"Aplicación de validación cruzada o estrategias pertinentes; uso acertado de métricas y análisis crítico profundo.";"Validación bien ejecutada y métricas adecuadas; el análisis crítico es correcto, aunque puede mejorar.";"Uso básico de validación y métricas; análisis poco crítico o limitado.";"Validación incorrecta o ausente; métricas mal utilizadas o mal interpretadas.";;;;;;
+4. Comunicación de Resultados;20%;"Informe claro, bien estructurado y argumentado; visualizaciones claras, relevantes y bien explicadas.";"Informe claro y coherente; visualizaciones adecuadas, aunque podrían mejorar en diseño o explicación.";"Informe con deficiencias de estructura o claridad; visualizaciones poco efectivas o incompletas.";"Informe confuso o incompleto; visualizaciones ausentes o sin valor analítico.";;;;;;
+5. Innovación y Propuesta de Mejora;20%;"Propone mejoras relevantes, creativas y bien argumentadas; reconoce limitaciones con pensamiento crítico.";Presenta buenas sugerencias de mejora y discute algunas limitaciones.;"Presenta mejoras básicas o poco detalladas; limitaciones poco desarrolladas.";No incluye propuestas de mejora ni considera limitaciones del trabajo.;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;
+;;;;;;;;;;;

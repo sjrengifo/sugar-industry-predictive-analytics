@@ -1,0 +1,105 @@
+# Roadmap de ejecución
+
+Plan paso a paso alineado con las 4 tareas del enunciado y la rúbrica
+(5 criterios × 20%). Cada fase incluye **entregable** y **verificación**.
+
+Leyenda de estado: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho.
+
+---
+
+## Fase 0 — Setup ✅ (hecho)
+
+- [x] Estructura de carpetas y `.gitignore`.
+- [x] `requirements.txt` + entorno virtual instalado.
+- [x] Módulos `src/` (config, data_loading, preprocessing, evaluation).
+- [x] `scripts/audit_data.py` ejecutado sin errores.
+- **Verificación:** `python -m scripts.audit_data` → todas las columnas OK y
+  `docs/data_dictionary.md` generado.
+
+---
+
+## Fase 1 — Contexto del negocio (Tarea 1) · notebook `01`
+
+Rúbrica: alimenta *Claridad y Rigor* + *Comunicación*.
+
+- [ ] Importancia económica/social (PIB, empleo, nº de ingenios) con cifras citadas.
+- [ ] Factores de TCH (clima, suelo, variedad, edad, riego, fertilización).
+- [ ] Factores de %Sac.Caña (maduración, variedad, clima).
+- [ ] Ingenio Providencia: sostenibilidad y su efecto en los datos.
+- [ ] Estado del arte: ML en agricultura de precisión.
+- **Entregable:** sección de contexto (2–3 párrafos por tema) con fuentes citadas.
+- **Verificación:** cada afirmación cuantitativa tiene fuente; se conecta con
+  variables del dataset (p. ej. por qué `Lluvias Ciclo` o `Variedad` importan).
+
+---
+
+## Fase 2 — EDA y preprocesamiento (Tarea 2) · notebooks `02` y `03`
+
+Rúbrica: *Claridad y Rigor* (20%).
+
+### Regresión (`02`, HISTORICO_SUERTES)
+- [ ] Reporte de nulos por columna (`dl.missing_report`).
+- [ ] Descartar columnas con >60% nulos (`pp.high_missing_cols`) y justificarlo.
+- [ ] Distribuciones + boxplots de TCH y %Sac.Caña; tratar outliers.
+- [ ] **Matriz de correlación y detección de data leakage** (excluir columnas de
+      `cfg.LEAKAGE_HISTORICO`).
+- [ ] Selección y justificación de predictores; descartar identificadores.
+- [ ] **VIF** sobre numéricas (`ev.compute_vif`) — resolver multicolinealidad.
+- [ ] Estrategia de imputación justificada (no solo media; p. ej. dosis→0).
+- [ ] Guardar `data/processed/historico_clean.parquet`.
+
+### Clasificación (`03`, BD_IPSA_1940)
+- [ ] Crear objetivos por terciles (`pp.make_tercile_labels`) para TCH y sacarosa.
+- [ ] EDA de predictores y balance de clases.
+- [ ] Correlaciones señaladas en el enunciado (Edad~Cortes, lluvias/vejez).
+- [ ] Guardar `data/processed/ipsa_clean.parquet`.
+- **Verificación:** ningún predictor final es una variable de leakage; cada decisión
+  de imputación/descarte queda escrita; las 3 clases quedan definidas y balanceadas.
+
+---
+
+## Fase 3 — Modelamiento (Tarea 3) · notebooks `04` y `05`
+
+Rúbrica: *Desarrollo de Modelos* (20%) + *Validación y Métricas* (20%).
+
+**Transversal:** split 80/20 desde el inicio + CV k=5 en entrenamiento.
+
+### Regresión (`04`) — para TCH y para %Sac.Caña
+- [ ] Benchmark: Regresión Lineal Múltiple (OLS) — p-values, signos, magnitud.
+- [ ] Diagnóstico de supuestos (linealidad, homocedasticidad, normalidad residuos).
+- [ ] ≥2 avanzados: Random Forest, XGBoost (opc. SVM).
+- [ ] Métricas R²/RMSE/MAE (`ev.regression_metrics`) + feature importance.
+
+### Clasificación (`05`) — para niveles de TCH y de %Sac.Caña
+- [ ] Benchmark: Regresión Logística multinomial (L1/L2) + KNN (optimizar k).
+- [ ] ≥2 avanzados: Random Forest, XGBoost, SVM (kernel no lineal).
+- [ ] Métricas Accuracy/Precision/Recall/F1/Kappa (`ev.classification_metrics`).
+- [ ] Matriz de confusión (`ev.confusion_df`) + feature importance.
+- **Verificación:** hiperparámetros ajustados por CV (no sobre test); el test solo
+  se toca al final; árboles sin escalado, modelos lineales/KNN/SVM con escalado;
+  resultados reproducibles con `cfg.RANDOM_STATE`.
+
+---
+
+## Fase 4 — Resultados e informe (Tarea 4) · notebook `06` + `reports/report/`
+
+Rúbrica: *Comunicación* (20%) + *Innovación* (20%).
+
+- [ ] Tablas comparativas de todos los modelos.
+- [ ] Visualizaciones: importancia de variables, real vs. predicho, confusión.
+- [ ] Interpretación de negocio conectada con la Tarea 1.
+- [ ] Informe IEEE ≤5 páginas (sin código anexo): Resumen, Introducción,
+      Metodología, Resultados/Discusión, Conclusiones y trabajo futuro.
+- [ ] Propuestas de mejora (sensores, imágenes satelitales, monitoreo en tiempo
+      real) y limitaciones éticas/prácticas.
+- **Verificación:** cada número del informe reproduce lo de los notebooks; el
+  documento respeta el límite de páginas y el formato IEEE.
+
+---
+
+## Checklist final de entrega
+- [ ] Notebook(s) documentados y ejecutables de principio a fin.
+- [ ] Informe PDF (≤5 pág., IEEE) sin el código embebido.
+- [ ] Sin data leakage en ningún modelo.
+- [ ] Validación (hold-out + CV) y métricas correctamente aplicadas.
+- [ ] Los 5 criterios de la rúbrica cubiertos.

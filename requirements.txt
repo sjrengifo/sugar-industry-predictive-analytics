@@ -1,0 +1,18 @@
+# Núcleo de datos
+pandas>=2.2
+numpy>=1.26
+openpyxl>=3.1          # lectura de .xlsx
+scipy>=1.13
+
+# Modelado
+scikit-learn>=1.5
+statsmodels>=0.14      # OLS, p-values, supuestos, VIF
+xgboost>=2.1           # modelo avanzado (boosting)
+
+# Visualización
+matplotlib>=3.8
+seaborn>=0.13
+
+# Notebooks
+jupyter>=1.0
+ipykernel>=6.29
