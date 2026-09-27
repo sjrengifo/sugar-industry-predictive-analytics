@@ -18,18 +18,19 @@ Leyenda de estado: `[ ]` pendiente · `[~]` en progreso · `[x]` hecho.
 
 ---
 
-## Fase 1 — Contexto del negocio (Tarea 1) · notebook `01`
+## Fase 1 — Contexto del negocio (Tarea 1) · notebook `01` ✅ (hecho)
 
 Rúbrica: alimenta *Claridad y Rigor* + *Comunicación*.
 
-- [ ] Importancia económica/social (PIB, empleo, nº de ingenios) con cifras citadas.
-- [ ] Factores de TCH (clima, suelo, variedad, edad, riego, fertilización).
-- [ ] Factores de %Sac.Caña (maduración, variedad, clima).
-- [ ] Ingenio Providencia: sostenibilidad y su efecto en los datos.
-- [ ] Estado del arte: ML en agricultura de precisión.
-- **Entregable:** sección de contexto (2–3 párrafos por tema) con fuentes citadas.
-- **Verificación:** cada afirmación cuantitativa tiene fuente; se conecta con
-  variables del dataset (p. ej. por qué `Lluvias Ciclo` o `Variedad` importan).
+- [x] Importancia económica/social (PIB ~0,7%, ~180k empleos, ~13 ingenios) con cifras citadas.
+- [x] Factores de TCH (clima, suelo, variedad, edad, riego, fertilización) mapeados a variables.
+- [x] Factores de %Sac.Caña (maduración, variedad, clima, madurantes).
+- [x] Ingenio Providencia: historia, azúcar orgánica, B Corp y su efecto en los datos.
+- [x] Estado del arte: ML en agricultura de precisión (RF, XGBoost, SVM, percepción remota).
+- [x] Tabla de síntesis contexto → decisiones de modelado + 16 referencias citadas.
+- **Entregable:** `notebooks/01_contexto_negocio.ipynb` (9 secciones, insumo directo del informe).
+- **Verificación:** cada afirmación cuantitativa tiene fuente; cada factor se conecta con
+  columnas concretas de los datasets (`Lluvias Ciclo`, `Variedad`, `Dosis Madurante`, etc.).
 
 ---
 
