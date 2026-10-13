@@ -34,28 +34,28 @@ Rúbrica: alimenta *Claridad y Rigor* + *Comunicación*.
 
 ---
 
-## Fase 2 — EDA y preprocesamiento (Tarea 2) · notebooks `02` y `03`
+## Fase 2 — EDA y preprocesamiento (Tarea 2) · notebooks `02` y `03` ✅ (hecho)
 
 Rúbrica: *Claridad y Rigor* (20%).
 
-### Regresión (`02`, HISTORICO_SUERTES)
-- [ ] Reporte de nulos por columna (`dl.missing_report`).
-- [ ] Descartar columnas con >60% nulos (`pp.high_missing_cols`) y justificarlo.
-- [ ] Distribuciones + boxplots de TCH y %Sac.Caña; tratar outliers.
-- [ ] **Matriz de correlación y detección de data leakage** (excluir columnas de
-      `cfg.LEAKAGE_HISTORICO`).
-- [ ] Selección y justificación de predictores; descartar identificadores.
-- [ ] **VIF** sobre numéricas (`ev.compute_vif`) — resolver multicolinealidad.
-- [ ] Estrategia de imputación justificada (no solo media; p. ej. dosis→0).
-- [ ] Guardar `data/processed/historico_clean.parquet`.
+### Regresión (`02`, HISTORICO_SUERTES) ✅
+- [x] Reporte de nulos por columna (`dl.missing_report`) + gráfico.
+- [x] Descartar columnas con >60% nulos (incl. clima de estación 78.5% nulo) y justificarlo.
+- [x] Distribuciones + boxplots de TCH y %Sac.Caña; outliers por IQR (se conservan).
+- [x] **Matriz de correlación y detección de data leakage** (Rdto 0.97, TAH 0.87...; excluidas).
+- [x] Selección y justificación de predictores; descartar identificadores; agrupar raras.
+- [x] **VIF** sobre numéricas (`ev.compute_vif`).
+- [x] Imputación justificada (mediana; `Dosis Madurante`→0) + `ColumnTransformer`.
+- [x] Guardado `data/processed/historico_clean.parquet` (verificado sin leakage).
 
-### Clasificación (`03`, BD_IPSA_1940)
-- [ ] Crear objetivos por terciles (`pp.make_tercile_labels`) para TCH y sacarosa.
-- [ ] EDA de predictores y balance de clases.
-- [ ] Correlaciones señaladas en el enunciado (Edad~Cortes, lluvias/vejez).
-- [ ] Guardar `data/processed/ipsa_clean.parquet`.
-- **Verificación:** ningún predictor final es una variable de leakage; cada decisión
-  de imputación/descarte queda escrita; las 3 clases quedan definidas y balanceadas.
+### Clasificación (`03`, BD_IPSA_1940) ✅
+- [x] Descartar columnas **constantes** (`tipocorte`, `variedad`, `madurada`, `producto` — una sola variedad).
+- [x] Crear objetivos por terciles (`pp.make_tercile_labels`) para TCH y sacarosa.
+- [x] EDA de predictores y balance de clases (3 clases ~705–761, balanceadas).
+- [x] Correlaciones del enunciado verificadas (edad~cortes = −0.28; TCH~sacarosa = −0.21).
+- [x] Guardado `data/processed/ipsa_clean.parquet`.
+- **Verificación:** ✅ ningún predictor final es leakage/constante; decisiones documentadas;
+  3 clases balanceadas; ambos notebooks ejecutan de punta a punta (nbconvert).
 
 ---
 

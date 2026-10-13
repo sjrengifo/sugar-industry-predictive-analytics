@@ -47,7 +47,20 @@ def build_preprocessor(numeric: list[str], categorical: list[str],
     ])
 
 
-def high_missing_cols(df: pd.DataFrame, threshold: float = 60.0) -> list[str]:
+def high_missing_cols(df: pd.DataFrame, threshold: float | None = None) -> list[str]:
     """Columnas con más de ``threshold``% de nulos (candidatas a descartar)."""
+    threshold = cfg.HIGH_MISSING_THRESHOLD if threshold is None else threshold
     pct = df.isnull().mean() * 100
     return pct[pct > threshold].index.tolist()
+
+
+def group_rare_categories(s: pd.Series, top_n: int | None = None,
+                          other: str = "Otros") -> pd.Series:
+    """Conserva los ``top_n`` niveles más frecuentes y agrupa el resto en ``other``.
+
+    Útil para categóricas de alta cardinalidad (p. ej. Suelo con 102 niveles o
+    Variedad con 58) antes del One-Hot, para controlar la dimensionalidad.
+    """
+    top_n = cfg.RARE_CATEGORY_TOP_N if top_n is None else top_n
+    top = s.value_counts().nlargest(top_n).index
+    return s.where(s.isin(top), other)

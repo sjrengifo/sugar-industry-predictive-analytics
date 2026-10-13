@@ -58,23 +58,34 @@ ID_COLS_HISTORICO = [
 ID_COLS_IPSA = ["Unnamed: 0", "NOME", "FAZ", "TAL"]
 
 # ----------------------------------------------------------------------
+# Parámetros de preprocesamiento
+# ----------------------------------------------------------------------
+HIGH_MISSING_THRESHOLD = 60.0   # % de nulos por encima del cual se descarta una columna
+RARE_CATEGORY_TOP_N = 15        # niveles a conservar en categóricas de alta cardinalidad
+
+# ----------------------------------------------------------------------
 # Predictores candidatos (Tarea 2 — justificar en el informe)
 # ----------------------------------------------------------------------
-# Regresión: agronomía + manejo + clima (pre-cosecha).
-PREDICTORS_HISTORICO = [
-    "Zona", "Tenencia", "Suelo", "Area Neta", "Dist Km", "Variedad",
-    "Edad Ult Cos", "Vejez", "Dosis Madurante", "Semanas mad.",
-    "Num.Riegos", "M3 Riego", "%Infest.Diatrea",
+# Regresión (HISTORICO): agronomía + manejo + clima PRE-cosecha.
+# NOTA: las climáticas de estación (Temp/Humedad/Radiación/Precipitación "Ciclo")
+# se EXCLUYEN porque están ~78.5% nulas (solo lotes con 'Codigo Estacion'); la señal
+# climática la aportan las variables 'Lluvias*', que están completas.
+CATEGORICAL_HISTORICO = ["Zona", "Tenencia", "Suelo", "Variedad"]
+NUMERIC_HISTORICO = [
+    "Area Neta", "Dist Km", "Edad Ult Cos", "Vejez", "Dosis Madurante",
+    "Semanas mad.", "Num.Riegos", "M3 Riego", "%Infest.Diatrea",
     "Lluvias (2 Meses Ant.)", "Lluvias Ciclo",
-    "Temp. Media Ciclo", "Humedad Rel Media Ciclo", "Radiacion Solar Ciclo",
-    "Precipitacion Ciclo",
 ]
+PREDICTORS_HISTORICO = CATEGORICAL_HISTORICO + NUMERIC_HISTORICO
 
-# Clasificación (BD_IPSA): predictores sugeridos por el enunciado.
-PREDICTORS_IPSA = [
-    "tipocorte", "variedad", "madurada", "producto", "dosismad",
-    "semsmad", "edad", "cortes", "me", "vejez", "mes", "periodo",
-    "lluvias", "grupo_tenencia", "pct_diatrea",
+# Clasificación (BD_IPSA): predictores del enunciado, SIN las columnas constantes
+# (tipocorte, variedad, madurada, producto son monovalor en esta base → se descartan).
+CATEGORICAL_IPSA = ["grupo_tenencia"]
+NUMERIC_IPSA = [
+    "dosismad", "semsmad", "edad", "cortes", "me", "vejez",
+    "mes", "periodo", "lluvias", "pct_diatrea",
 ]
+PREDICTORS_IPSA = CATEGORICAL_IPSA + NUMERIC_IPSA
 
-CATEGORICAL_IPSA = ["tipocorte", "variedad", "madurada", "producto", "grupo_tenencia"]
+# Columnas constantes en BD_IPSA (una sola variedad): sin poder predictivo.
+CONSTANT_IPSA = ["tipocorte", "variedad", "madurada", "producto"]
