@@ -59,26 +59,30 @@ Rúbrica: *Claridad y Rigor* (20%).
 
 ---
 
-## Fase 3 — Modelamiento (Tarea 3) · notebooks `04` y `05`
+## Fase 3 — Modelamiento (Tarea 3) · notebooks `04` y `05` ✅ (hecho)
 
 Rúbrica: *Desarrollo de Modelos* (20%) + *Validación y Métricas* (20%).
+Helpers reutilizables en `src/modeling.py` (split, pipelines, tuning, CV).
 
 **Transversal:** split 80/20 desde el inicio + CV k=5 en entrenamiento.
 
-### Regresión (`04`) — para TCH y para %Sac.Caña
-- [ ] Benchmark: Regresión Lineal Múltiple (OLS) — p-values, signos, magnitud.
-- [ ] Diagnóstico de supuestos (linealidad, homocedasticidad, normalidad residuos).
-- [ ] ≥2 avanzados: Random Forest, XGBoost (opc. SVM).
-- [ ] Métricas R²/RMSE/MAE (`ev.regression_metrics`) + feature importance.
+### Regresión (`04`) — para TCH y para %Sac.Caña ✅
+- [x] Benchmark: OLS (statsmodels) — p-values, signos, magnitud (40/52 signif. en TCH).
+- [x] Diagnóstico de supuestos (residuos vs. ajustados, Q-Q, Breusch-Pagan → heterocedasticidad).
+- [x] Avanzados: Random Forest y XGBoost (tuning CV=5).
+- [x] Métricas R²/RMSE/MAE + feature importance + real-vs-predicho.
+- **Resultado:** TCH → **XGBoost** test R²=0.47, RMSE=24.2 (vs lineal R²=0.28);
+  %Sac.Caña → **RandomForest** test R²=0.40, RMSE=0.89 (vs lineal R²=0.23).
 
-### Clasificación (`05`) — para niveles de TCH y de %Sac.Caña
-- [ ] Benchmark: Regresión Logística multinomial (L1/L2) + KNN (optimizar k).
-- [ ] ≥2 avanzados: Random Forest, XGBoost, SVM (kernel no lineal).
-- [ ] Métricas Accuracy/Precision/Recall/F1/Kappa (`ev.classification_metrics`).
-- [ ] Matriz de confusión (`ev.confusion_df`) + feature importance.
-- **Verificación:** hiperparámetros ajustados por CV (no sobre test); el test solo
-  se toca al final; árboles sin escalado, modelos lineales/KNN/SVM con escalado;
-  resultados reproducibles con `cfg.RANDOM_STATE`.
+### Clasificación (`05`) — para niveles de TCH y de %Sac.Caña ✅
+- [x] Benchmark: Logística multinomial (L1/L2) + KNN (k óptimo por CV).
+- [x] Avanzados: Random Forest, XGBoost, SVM (RBF).
+- [x] Métricas Accuracy/Precision/Recall/F1/Kappa + matriz de confusión + importancias.
+- **Resultado:** niveles TCH → **RandomForest** Acc=0.53, F1=0.52, Kappa=0.29;
+  niveles %Sac.Caña → **RandomForest** Acc=0.61, F1=0.60, Kappa=0.41 (vs logística ~0.47).
+- **Verificación:** ✅ hiperparámetros por CV (no sobre test); test solo al final; árboles sin
+  escalado, lineales/KNN/SVM con escalado; reproducible con `cfg.RANDOM_STATE`; ambos notebooks
+  ejecutan de punta a punta (nbconvert). Mejores modelos serializados en `models/`.
 
 ---
 
