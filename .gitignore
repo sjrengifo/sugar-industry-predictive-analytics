@@ -24,3 +24,11 @@ models/*.joblib
 # Reportes generados automáticamente
 reports/figures/*.png
 !reports/figures/.gitkeep
+
+# Artefactos de compilación LaTeX (se conservan informe.tex e informe.pdf)
+reports/report/*.aux
+reports/report/*.log
+reports/report/*.out
+reports/report/*.bbl
+reports/report/*.blg
+reports/report/*.synctex.gz

@@ -86,25 +86,31 @@ Helpers reutilizables en `src/modeling.py` (split, pipelines, tuning, CV).
 
 ---
 
-## Fase 4 — Resultados e informe (Tarea 4) · notebook `06` + `reports/report/`
+## Fase 4 — Resultados e informe (Tarea 4) · notebook `06` + `reports/report/` ✅ (hecho)
 
 Rúbrica: *Comunicación* (20%) + *Innovación* (20%).
+Fuente de verdad: tablas de métricas en `reports/tables/*.csv` (generadas por 04/05);
+el notebook 06 y el informe **no re-entrenan**, consolidan.
 
-- [ ] Tablas comparativas de todos los modelos.
-- [ ] Visualizaciones: importancia de variables, real vs. predicho, confusión.
-- [ ] Interpretación de negocio conectada con la Tarea 1.
-- [ ] Informe IEEE ≤5 páginas (sin código anexo): Resumen, Introducción,
-      Metodología, Resultados/Discusión, Conclusiones y trabajo futuro.
-- [ ] Propuestas de mejora (sensores, imágenes satelitales, monitoreo en tiempo
-      real) y limitaciones éticas/prácticas.
-- **Verificación:** cada número del informe reproduce lo de los notebooks; el
-  documento respeta el límite de páginas y el formato IEEE.
+- [x] Tablas comparativas de todos los modelos (4 CSV → tablas unificadas en `06`).
+- [x] Visualizaciones: importancia de variables, real vs. predicho, matrices de confusión
+      + figura nueva `resumen_comparativo.png` (benchmark vs. avanzados).
+- [x] Interpretación de negocio conectada con la Tarea 1 (no linealidad clima–suelo–variedad–manejo).
+- [x] Informe IEEE **3 páginas** (`reports/report/informe.pdf`, clase IEEEtran, español, dos
+      columnas, sin código): Resumen, Introducción, Metodología, Resultados/Discusión,
+      Conclusiones y trabajo futuro + 12 referencias.
+- [x] Propuestas de mejora (NDVI/Sentinel, sensores de campo, monitoreo en tiempo real,
+      selección de variables/regularización) y limitaciones éticas/prácticas.
+- **Resultado consolidado:** TCH→XGBoost R²=0.47 (+0.19 vs lineal); %Sac.Caña→RF R²=0.40 (+0.17);
+  nivel_TCH→RF Acc=0.53/κ=0.29; nivel_Sac→RF Acc=0.61/κ=0.41 (+0.20 vs logística).
+- **Verificación:** ✅ cada número del informe sale de los CSV; `informe.pdf` ≤5 páginas (3),
+  formato IEEE, sin código; notebook 06 ejecuta de punta a punta (nbconvert) sin re-entrenar.
 
 ---
 
 ## Checklist final de entrega
-- [ ] Notebook(s) documentados y ejecutables de principio a fin.
-- [ ] Informe PDF (≤5 pág., IEEE) sin el código embebido.
-- [ ] Sin data leakage en ningún modelo.
-- [ ] Validación (hold-out + CV) y métricas correctamente aplicadas.
-- [ ] Los 5 criterios de la rúbrica cubiertos.
+- [x] Notebook(s) documentados y ejecutables de principio a fin (01–06, nbconvert).
+- [x] Informe PDF (≤5 pág., IEEE) sin el código embebido (`reports/report/informe.pdf`, 3 pág.).
+- [x] Sin data leakage en ningún modelo (columnas derivadas/post-cosecha excluidas en `config.py`).
+- [x] Validación (hold-out 80/20 + CV k=5) y métricas correctamente aplicadas.
+- [x] Los 5 criterios de la rúbrica cubiertos.

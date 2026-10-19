@@ -1,0 +1,272 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Predicción y Clasificación de Productividad y Calidad de la Caña de Azúcar:\\
+un estudio de aprendizaje automático para el Ingenio Providencia}
+
+\author{\IEEEauthorblockN{S. Rengifo}
+\IEEEauthorblockA{Laboratorio 1 --- Analítica Predictiva\\
+Programa de Ciencia de Datos\\
+s.rengifo@andesschool.edu.co}}
+
+\maketitle
+
+\begin{abstract}
+La productividad (toneladas de caña por hectárea, TCH) y la calidad (porcentaje de sacarosa,
+\%Sac.Caña) son las variables que gobiernan la rentabilidad de un ingenio azucarero. Este trabajo
+desarrolla, sobre datos históricos del Ingenio Providencia (Valle del Cauca, Colombia), modelos de
+\emph{regresión} para predecir TCH y \%Sac.Caña y de \emph{clasificación} para ordenar lotes en
+niveles alto/medio/bajo. Partiendo de una línea base interpretable (OLS, regresión logística, KNN)
+se avanza a modelos no lineales (Random Forest, XGBoost, SVM), con una metodología rigurosa que
+excluye la fuga de información (variables post-cosecha), valida con hold-out 80/20 y validación
+cruzada $k{=}5$, y ajusta hiperparámetros solo en entrenamiento. Los modelos no lineales superan
+de forma consistente a los de referencia: XGBoost alcanza $R^2{=}0.47$ en TCH (frente a $0.28$ del
+modelo lineal) y Random Forest $R^2{=}0.40$ en sacarosa; en clasificación, Random Forest obtiene
+$\kappa{=}0.41$ para niveles de sacarosa (frente a $0.21$ del benchmark logístico). Los resultados
+confirman la naturaleza compleja y no lineal de las relaciones clima--suelo--variedad--manejo y
+ofrecen una herramienta para anticipar decisiones de cosecha antes de disponer de mediciones de
+laboratorio.
+\end{abstract}
+
+\begin{IEEEkeywords}
+caña de azúcar, aprendizaje automático, regresión, clasificación, XGBoost, Random Forest,
+agricultura de precisión, fuga de información.
+\end{IEEEkeywords}
+
+\section{Introducción}
+El clúster agroindustrial de la caña de azúcar es estratégico para el suroccidente colombiano:
+aporta cerca del $0{,}7\%$ del PIB nacional, cubre unas $189.000$ ha en el valle del río Cauca y
+sostiene alrededor de $180.000$ empleos; se estima que seis de cada diez familias de la región
+dependen de la actividad \cite{caracol,asocana,semana,elpais}. En este contexto, mejoras
+porcentuales pequeñas en TCH o en \%Sac.Caña se traducen en impactos económicos y sociales
+relevantes a escala regional.
+
+El \textbf{Ingenio Providencia}, fundado en 1926, cultiva más de $30.000$ ha y es pionero en azúcar
+orgánica en Colombia y el único ingenio del mundo con certificación B~Corp; su manejo mixto
+orgánico/convencional, sin quema y con compostaje propio, introduce heterogeneidad en los insumos
+registrados \cite{semana_prov,redagricola_prov,eltiempo_prov}. El problema de negocio es anticipar,
+\emph{antes} de la cosecha, qué lotes serán más productivos y de mayor calidad, para apoyar la
+planificación de cosecha, la logística de molienda y el manejo localizado.
+
+Los objetivos del estudio son: (i) \emph{predecir} TCH y \%Sac.Caña mediante regresión; (ii)
+\emph{clasificar} los lotes en niveles alto/medio/bajo de cada indicador; y (iii) \emph{interpretar}
+los factores determinantes a la luz del conocimiento agronómico. La literatura reciente en
+agricultura de precisión reporta que Random Forest, XGBoost y SVM dominan la predicción de
+rendimientos de caña y superan a las regresiones lineales cuando existen relaciones no lineales e
+interacciones \cite{springer1,springer2,plos,cenicana_ia,scielo}, lo que orienta el plan de
+modelado adoptado.
+
+\section{Metodología}
+
+\subsection{Datos y preprocesamiento}
+Se emplean dos conjuntos del ingenio. Para \textbf{regresión}, \texttt{HISTORICO\_SUERTES}
+($21.027$ registros de lotes ``suertes''), con TCH y \%Sac.Caña como objetivos. Para
+\textbf{clasificación}, \texttt{BD\_IPSA\_1940} ($2.187$ registros), cuyos indicadores continuos se
+discretizan en terciles (\texttt{pd.qcut}) para obtener tres clases balanceadas (bajo/medio/alto,
+$\sim705$--$761$ casos por clase).
+
+\textbf{Selección de variables.} Guiada por la revisión agronómica, se conservan predictores de
+clima (\texttt{Lluvias}), suelo y zona, variedad, manejo (riego, dosis y semanas de maduración),
+edad y vejez del cultivo, y sanidad (\%infestación de diatraea). Se descartan identificadores sin
+poder predictivo y columnas con más del $60\%$ de nulos ---incluidas las climáticas de estación,
+disponibles solo para los lotes con estación asociada ($\sim78\%$ nulas)---; la señal climática la
+aportan las variables \texttt{Lluvias}, completas. En \texttt{BD\_IPSA} se eliminan cuatro columnas
+\emph{constantes} (una sola variedad en la base).
+
+\textbf{Fuga de información.} El enunciado y el análisis de correlaciones confirman que variables
+como \texttt{Rdto}, \texttt{Ton.Azucar}, \texttt{\%ATR}, \texttt{Brix} o \texttt{Pureza} se conocen
+\emph{solo después} de cosechar o muestrear y están fuertemente correlacionadas con los objetivos
+(p.\,ej. \texttt{Rdto}$\leftrightarrow$\%Sac.Caña $\approx0.97$; \texttt{TAH}$\leftrightarrow$TCH
+$\approx0.87$). Se \textbf{excluyen} para evitar un desempeño artificialmente optimista.
+
+\textbf{Nulos, outliers y codificación.} Las numéricas se imputan por mediana (\texttt{Dosis
+Madurante}$\rightarrow0$, pues su ausencia indica no aplicación); las categóricas, por moda. Los
+outliers (TCH, \%Sac.Caña) se identifican por IQR y se conservan por representar lotes reales. Las
+categóricas de alta cardinalidad (Suelo, Variedad) se agrupan en sus niveles más frecuentes y se
+codifican con One-Hot. Todo el preprocesamiento se encapsula en un \texttt{ColumnTransformer} dentro
+de \emph{pipelines}, con escalado estándar solo para los modelos sensibles a la escala.
+
+\subsection{Modelos, validación y métricas}
+Para cada tarea se compara una \textbf{línea base interpretable} con \textbf{modelos avanzados}. En
+regresión, el benchmark es OLS (statsmodels), usado para leer signos, magnitud y significancia de
+los coeficientes y para \emph{diagnosticar supuestos} (residuos vs.\ ajustados, Q--Q, prueba de
+Breusch--Pagan); los avanzados son Random Forest y XGBoost. En clasificación, los benchmarks son
+regresión logística multinomial (regularización L1/L2) y KNN; los avanzados, Random Forest, XGBoost
+y SVM (kernel RBF).
+
+La \textbf{validación} combina un \emph{hold-out} 80/20 ---el conjunto de prueba no se toca hasta la
+evaluación final--- con \emph{validación cruzada} $k{=}5$ en entrenamiento, usada tanto para el
+ajuste de hiperparámetros (\texttt{GridSearchCV}) como para una comparación honesta entre modelos.
+Las \textbf{métricas} son $R^2$, RMSE y MAE en regresión, y \emph{Accuracy}, \emph{Precision},
+\emph{Recall}, F1 (macro) y $\kappa$ de Cohen en clasificación. Los árboles se entrenan sin escalado;
+los modelos lineales, KNN y SVM, con escalado.
+
+\section{Resultados y Discusión}
+
+\subsection{Regresión}
+La Tabla~\ref{tab:reg} resume el desempeño en prueba. En \textbf{TCH}, XGBoost obtiene el mejor
+ajuste ($R^2{=}0.47$, RMSE$=24.2$), con una mejora de $+0.19$ en $R^2$ sobre el modelo lineal
+($R^2{=}0.28$). En \textbf{\%Sac.Caña}, Random Forest lidera ($R^2{=}0.40$, RMSE$=0.89$), $+0.17$
+sobre el lineal. El OLS presenta heterocedasticidad (Breusch--Pagan $p<0.05$) y colas no normales en
+el Q--Q (Fig.~\ref{fig:diag}): es valioso para interpretar, pero viola supuestos, lo que respalda el
+uso de modelos no paramétricos para predecir.
+
+\begin{table}[t]
+\caption{Desempeño en prueba --- Regresión (hold-out 20\%).}
+\label{tab:reg}
+\centering
+\footnotesize
+\begin{tabular}{l l c c c}
+\toprule
+\textbf{Objetivo} & \textbf{Modelo} & $\mathbf{R^2}$ & \textbf{RMSE} & \textbf{MAE} \\
+\midrule
+\multirow{3}{*}{TCH}
+ & \textbf{XGBoost} & \textbf{0.472} & \textbf{24.20} & 18.07 \\
+ & Random Forest    & 0.435 & 25.04 & 18.75 \\
+ & Lineal (OLS)     & 0.280 & 28.26 & 21.64 \\
+\midrule
+\multirow{3}{*}{\%Sac.Caña}
+ & \textbf{Random Forest} & \textbf{0.404} & \textbf{0.890} & 0.684 \\
+ & XGBoost                & 0.395 & 0.897 & 0.690 \\
+ & Lineal (OLS)           & 0.233 & 1.010 & 0.788 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El TCH se predice mejor que la sacarosa. Esto es coherente con la agronomía: la \%Sac.Caña depende
+de la fisiología de maduración y del clima inmediatamente previo a la cosecha, señales poco
+representadas entre los predictores disponibles una vez excluida la fuga de información. La
+importancia de variables (Fig.~\ref{fig:regimp}) sitúa en los primeros lugares la \textbf{edad al
+corte}, la \textbf{vejez}, el \textbf{riego} y las \textbf{lluvias}, consistente con que la
+productividad emerge de la interacción clima--suelo--variedad--manejo.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{reg_imp_pred_tch.png}
+\caption{TCH: importancia de variables (XGBoost) y valores reales vs.\ predichos. El ajuste es bueno
+en el rango central y se dispersa en los extremos (lotes atípicos).}
+\label{fig:regimp}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{reg_diag_tch.png}
+\caption{Diagnóstico de supuestos del OLS (TCH): residuos vs.\ ajustados y Q--Q. Se observa
+heterocedasticidad y colas no normales.}
+\label{fig:diag}
+\end{figure}
+
+\subsection{Clasificación}
+La Tabla~\ref{tab:clf} muestra que Random Forest es el mejor clasificador en ambos objetivos. Para
+\textbf{niveles de \%Sac.Caña} alcanza \emph{Accuracy}$=0.61$, F1$=0.60$ y $\kappa{=}0.41$, muy por
+encima del benchmark logístico ($\kappa{=}0.21$). Para \textbf{niveles de TCH} el problema es más
+difícil (\emph{Accuracy}$=0.53$, $\kappa{=}0.29$), aunque también supera a los modelos de referencia.
+La matriz de confusión (Fig.~\ref{fig:clf}) revela que los errores se concentran entre clases
+\emph{adyacentes} (bajo$\leftrightarrow$medio, medio$\leftrightarrow$alto) y casi no ocurren entre
+extremos: el modelo ordena correctamente los lotes aunque dude en la frontera, que es el error
+operacionalmente menos costoso.
+
+\begin{table}[t]
+\caption{Desempeño en prueba --- Clasificación (3 niveles).}
+\label{tab:clf}
+\centering
+\footnotesize
+\begin{tabular}{l l c c c c}
+\toprule
+\textbf{Objetivo} & \textbf{Modelo} & \textbf{Acc.} & \textbf{F1} & \textbf{$\kappa$} \\
+\midrule
+\multirow{3}{*}{nivel TCH}
+ & \textbf{Random Forest} & \textbf{0.527} & \textbf{0.525} & \textbf{0.291} \\
+ & KNN                    & 0.491 & 0.491 & 0.237 \\
+ & Logística              & 0.475 & 0.462 & 0.211 \\
+\midrule
+\multirow{3}{*}{nivel \%Sac.}
+ & \textbf{Random Forest} & \textbf{0.605} & \textbf{0.596} & \textbf{0.407} \\
+ & XGBoost                & 0.589 & 0.576 & 0.382 \\
+ & Logística              & 0.475 & 0.446 & 0.211 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{clf_sac.png}
+\caption{Niveles de \%Sac.Caña: matriz de confusión (Random Forest) e importancia de variables.
+Los errores se concentran entre clases adyacentes y casi no ocurren entre extremos.}
+\label{fig:clf}
+\end{figure}
+
+La regularización en la logística y la importancia de variables de los árboles coinciden en señalar
+la \textbf{edad/número de cortes} y la \textbf{dosis de madurante} entre los predictores más
+informativos para la sacarosa, lo que tiene sentido agronómico: la maduración y la ventana de corte
+gobiernan la concentración de azúcar. La Fig.~\ref{fig:resumen} sintetiza la ganancia de los
+modelos no lineales frente a los benchmarks en las cuatro tareas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{resumen_comparativo.png}
+\caption{Resumen comparativo: $R^2$ (regresión) y $\kappa$ (clasificación) en prueba. Los modelos
+no lineales (azul/naranja) superan de forma consistente a los de referencia.}
+\label{fig:resumen}
+\end{figure}
+
+\section{Conclusiones y Trabajo Futuro}
+Los modelos no lineales superan de forma consistente a los benchmarks en las cuatro tareas, lo que
+\emph{confirma empíricamente} la naturaleza compleja y no lineal de las relaciones
+clima--suelo--variedad--manejo anticipada en la revisión de contexto y en la literatura. Aun con
+coeficientes de determinación y $\kappa$ moderados ---esperables tras excluir rigurosamente la fuga
+de información---, los modelos son útiles para \textbf{priorizar y ordenar lotes} y \textbf{anticipar
+productividad y calidad} antes de la cosecha, apoyando decisiones de corte, logística de molienda y
+manejo localizado en el Ingenio Providencia. Variables accionables como la ventana de maduración, la
+dosis de madurante y el riego constituyen palancas de manejo; la variedad y el clima acotan el techo
+alcanzable.
+
+\textbf{Propuestas de mejora.} (i) Incorporar \emph{percepción remota} ---índices de vegetación
+(NDVI) de Sentinel-2 y radar Sentinel-1--- para capturar el vigor del cultivo a lo largo del ciclo;
+(ii) integrar \emph{sensores de campo} (humedad de suelo, estaciones meteorológicas por lote) que
+reduzcan los nulos de las variables climáticas de estación; (iii) añadir datos finos de fertilización
+y fenología de maduración, hoy ausentes o incompletos; (iv) reforzar la \emph{selección de variables}
+y la regularización, y explorar modelos espacio-temporales que aprovechen la autocorrelación entre
+lotes vecinos; (v) avanzar hacia un \emph{sistema de monitoreo en tiempo real} que reentrene
+periódicamente y emita alertas tempranas de rendimiento y punto óptimo de corte.
+
+\textbf{Limitaciones éticas y prácticas.} El desempeño está acotado por la calidad y completitud de
+los datos registrados y por la heterogeneidad del manejo orgánico/convencional; los modelos no deben
+sustituir el criterio agronómico sino apoyarlo. Un uso inadecuado de predicciones por lote podría
+incidir en decisiones laborales o contractuales con los cultivadores, por lo que su despliegue exige
+transparencia, validación continua y supervisión humana. Finalmente, un modelo entrenado con datos de
+un ingenio y un rango temporal específico no es directamente transferible a otras condiciones sin
+reentrenamiento y validación local.
+
+\begin{thebibliography}{00}
+\bibitem{caracol} Noticias Caracol, ``Caña de azúcar, el gran motor de la economía en el Valle del Cauca.'' [En línea].
+\bibitem{asocana} Asocaña, ``Caña de azúcar, el gran motor de la economía en el Valle del Cauca.'' [En línea].
+\bibitem{semana} Semana, ``Caña de azúcar, un pilar de empleo y progreso en el Valle del Cauca.'' [En línea].
+\bibitem{elpais} El País, ``Un sector para cuidar: seis de cada diez familias dependen de la caña.'' [En línea].
+\bibitem{cenicana_ia} Cenicaña, ``Informe Anual 2022.'' [En línea]. Disponible: \url{https://www.cenicana.org/wp-content/uploads/2023/09/ia2022.pdf}
+\bibitem{scielo} SciELO México, ``Factores que explican el rendimiento de caña de azúcar a nivel municipal,'' 2015.
+\bibitem{semana_prov} Semana, ``Ingenio Providencia, un motor de sostenibilidad a base de azúcar orgánico.'' [En línea].
+\bibitem{redagricola_prov} Redagrícola, ``Pioneros en la producción de caña de azúcar orgánica en Colombia.'' [En línea].
+\bibitem{eltiempo_prov} El Tiempo, ``Ingenio Providencia expone su modelo agroindustrial sostenible.'' [En línea].
+\bibitem{springer1} Sugar Tech (Springer), ``Prediction of Sugarcane Yield Using Remote Sensing and Soil Mineralogy Data.''
+\bibitem{springer2} J. Indian Soc.\ Remote Sens.\ (Springer), ``Integration of Remote Sensing and Meteorological Data for Rapid Sugarcane Yield Estimation Using Machine Learning,'' 2024.
+\bibitem{plos} PLOS One, ``Prediction method of sugarcane important phenotype data based on multi-model and multi-task,'' 2024.
+\end{thebibliography}
+
+\end{document}
