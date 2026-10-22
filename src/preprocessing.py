@@ -54,6 +54,19 @@ def high_missing_cols(df: pd.DataFrame, threshold: float | None = None) -> list[
     return pct[pct > threshold].index.tolist()
 
 
+def impute_by_group(df: pd.DataFrame, col: str, by: list[str],
+                    fallback_by: list[str] | None = None) -> pd.Series:
+    """Rellena los nulos de ``col`` con la mediana de su grupo (p. ej. misma zona y periodo).
+
+    Si el grupo no tiene datos, usa ``fallback_by`` y, al final, la mediana global.
+    """
+    s = df[col].copy()
+    for keys in [by, fallback_by]:
+        if keys:
+            s = s.fillna(df.groupby(keys)[col].transform("median"))
+    return s.fillna(df[col].median())
+
+
 def group_rare_categories(s: pd.Series, top_n: int | None = None,
                           other: str = "Otros") -> pd.Series:
     """Conserva los ``top_n`` niveles más frecuentes y agrupa el resto en ``other``.

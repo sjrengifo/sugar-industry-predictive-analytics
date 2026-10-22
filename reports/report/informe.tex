@@ -36,9 +36,9 @@ niveles alto/medio/bajo. Partiendo de una línea base interpretable (OLS, regres
 se avanza a modelos no lineales (Random Forest, XGBoost, SVM), con una metodología rigurosa que
 excluye la fuga de información (variables post-cosecha), valida con hold-out 80/20 y validación
 cruzada $k{=}5$, y ajusta hiperparámetros solo en entrenamiento. Los modelos no lineales superan
-de forma consistente a los de referencia: XGBoost alcanza $R^2{=}0.47$ en TCH (frente a $0.28$ del
-modelo lineal) y Random Forest $R^2{=}0.40$ en sacarosa; en clasificación, Random Forest obtiene
-$\kappa{=}0.41$ para niveles de sacarosa (frente a $0.21$ del benchmark logístico). Los resultados
+de forma consistente a los de referencia: XGBoost alcanza $R^2{=}0.50$ en TCH (frente a $0.27$ del
+modelo lineal) y Random Forest $R^2{=}0.41$ en sacarosa; en clasificación, Random Forest obtiene
+$\kappa{=}0.35$ para niveles de sacarosa (frente a $0.27$ del benchmark logístico). Los resultados
 confirman la naturaleza compleja y no lineal de las relaciones clima--suelo--variedad--manejo y
 ofrecen una herramienta para anticipar decisiones de cosecha antes de disponer de mediciones de
 laboratorio.
@@ -76,18 +76,20 @@ modelado adoptado.
 
 \subsection{Datos y preprocesamiento}
 Se emplean dos conjuntos del ingenio. Para \textbf{regresión}, \texttt{HISTORICO\_SUERTES}
-($21.027$ registros de lotes ``suertes''), con TCH y \%Sac.Caña como objetivos. Para
-\textbf{clasificación}, \texttt{BD\_IPSA\_1940} ($2.187$ registros), cuyos indicadores continuos se
-discretizan en terciles (\texttt{pd.qcut}) para obtener tres clases balanceadas (bajo/medio/alto,
-$\sim705$--$761$ casos por clase).
+($20.727$ cosechas de lotes tras la limpieza), con TCH y \%Sac.Caña como objetivos. Para
+\textbf{clasificación}, \texttt{BD\_IPSA\_1940} ($2.186$ cosechas de la variedad CC01-1940), cuyos
+indicadores continuos se discretizan en terciles (\texttt{pd.qcut}) para obtener tres clases
+balanceadas (bajo/medio/alto, $705$--$760$ casos por clase).
 
 \textbf{Selección de variables.} Guiada por la revisión agronómica, se conservan predictores de
-clima (\texttt{Lluvias}), suelo y zona, variedad, manejo (riego, dosis y semanas de maduración),
-edad y vejez del cultivo, y sanidad (\%infestación de diatraea). Se descartan identificadores sin
-poder predictivo y columnas con más del $60\%$ de nulos ---incluidas las climáticas de estación,
-disponibles solo para los lotes con estación asociada ($\sim78\%$ nulas)---; la señal climática la
-aportan las variables \texttt{Lluvias}, completas. En \texttt{BD\_IPSA} se eliminan cuatro columnas
-\emph{constantes} (una sola variedad en la base).
+clima (\texttt{Lluvias} del ciclo y de los dos meses previos al corte), suelo y zona, variedad,
+tipo de cultivo (orgánico/normal), manejo (riego, dosis y semanas de maduración), edad al corte,
+número de corte (\texttt{Cod.Estado\#}, que resultó ser plantilla/soca y no un identificador) y
+vejez. Se descartan identificadores y columnas con más del $60\%$ de nulos ---insumos, climáticas
+de estación ($78\%$ nulas) y diatraea ($73\%$)---. La edad derivada de \texttt{F.Siembra} se descarta
+por redundante con el número de corte ($r{=}0.96$, VIF$\approx14$); el VIF final de todos los
+predictores es $<2.5$. En \texttt{BD\_IPSA} se eliminan cuatro columnas \emph{constantes} (una sola
+variedad) y \texttt{me} (materia extraña, medida post-cosecha).
 
 \textbf{Fuga de información.} El enunciado y el análisis de correlaciones confirman que variables
 como \texttt{Rdto}, \texttt{Ton.Azucar}, \texttt{\%ATR}, \texttt{Brix} o \texttt{Pureza} se conocen
@@ -95,9 +97,14 @@ como \texttt{Rdto}, \texttt{Ton.Azucar}, \texttt{\%ATR}, \texttt{Brix} o \texttt
 (p.\,ej. \texttt{Rdto}$\leftrightarrow$\%Sac.Caña $\approx0.97$; \texttt{TAH}$\leftrightarrow$TCH
 $\approx0.87$). Se \textbf{excluyen} para evitar un desempeño artificialmente optimista.
 
-\textbf{Nulos, outliers y codificación.} Las numéricas se imputan por mediana (\texttt{Dosis
-Madurante}$\rightarrow0$, pues su ausencia indica no aplicación); las categóricas, por moda. Los
-outliers (TCH, \%Sac.Caña) se identifican por IQR y se conservan por representar lotes reales. Las
+\textbf{Nulos, outliers y codificación.} La imputación sigue el significado del vacío: \texttt{Dosis
+Madurante}, \texttt{Semanas mad.} y \texttt{Num.Riegos} vacíos indican no aplicación ($\rightarrow0$);
+los ceros imposibles de lluvia ($37\%$ en \texttt{HISTORICO}, $31\%$ en \texttt{BD\_IPSA}) se
+imputan con la mediana de lotes de la misma zona y mes, lo que eleva la correlación lluvia de
+maduración--sacarosa de $-0.16$ a $-0.22$ y $-0.29$; el suelo se recupera del mismo lote o se
+marca ``Desconocido''; el resto, por mediana/moda dentro del \emph{pipeline}. Se eliminan lotes de
+semilla y TCH fuera de $20$--$300$ t/ha (errores de registro); los demás outliers (IQR) se
+conservan por representar lotes reales. Las
 categóricas de alta cardinalidad (Suelo, Variedad) se agrupan en sus niveles más frecuentes y se
 codifican con One-Hot. Todo el preprocesamiento se encapsula en un \texttt{ColumnTransformer} dentro
 de \emph{pipelines}, con escalado estándar solo para los modelos sensibles a la escala.
@@ -121,8 +128,8 @@ los modelos lineales, KNN y SVM, con escalado.
 
 \subsection{Regresión}
 La Tabla~\ref{tab:reg} resume el desempeño en prueba. En \textbf{TCH}, XGBoost obtiene el mejor
-ajuste ($R^2{=}0.47$, RMSE$=24.2$), con una mejora de $+0.19$ en $R^2$ sobre el modelo lineal
-($R^2{=}0.28$). En \textbf{\%Sac.Caña}, Random Forest lidera ($R^2{=}0.40$, RMSE$=0.89$), $+0.17$
+ajuste ($R^2{=}0.50$, RMSE$=22.7$), con una mejora de $+0.23$ en $R^2$ sobre el modelo lineal
+($R^2{=}0.27$). En \textbf{\%Sac.Caña}, Random Forest lidera ($R^2{=}0.41$, RMSE$=0.87$), $+0.15$
 sobre el lineal. El OLS presenta heterocedasticidad (Breusch--Pagan $p<0.05$) y colas no normales en
 el Q--Q (Fig.~\ref{fig:diag}): es valioso para interpretar, pero viola supuestos, lo que respalda el
 uso de modelos no paramétricos para predecir.
@@ -137,14 +144,14 @@ uso de modelos no paramétricos para predecir.
 \textbf{Objetivo} & \textbf{Modelo} & $\mathbf{R^2}$ & \textbf{RMSE} & \textbf{MAE} \\
 \midrule
 \multirow{3}{*}{TCH}
- & \textbf{XGBoost} & \textbf{0.472} & \textbf{24.20} & 18.07 \\
- & Random Forest    & 0.435 & 25.04 & 18.75 \\
- & Lineal (OLS)     & 0.280 & 28.26 & 21.64 \\
+ & \textbf{XGBoost} & \textbf{0.502} & \textbf{22.75} & 17.16 \\
+ & Random Forest    & 0.452 & 23.88 & 17.95 \\
+ & Lineal (OLS)     & 0.272 & 27.53 & 21.25 \\
 \midrule
 \multirow{3}{*}{\%Sac.Caña}
- & \textbf{Random Forest} & \textbf{0.404} & \textbf{0.890} & 0.684 \\
- & XGBoost                & 0.395 & 0.897 & 0.690 \\
- & Lineal (OLS)           & 0.233 & 1.010 & 0.788 \\
+ & \textbf{Random Forest} & \textbf{0.411} & \textbf{0.868} & 0.654 \\
+ & XGBoost                & 0.403 & 0.874 & 0.665 \\
+ & Lineal (OLS)           & 0.260 & 0.973 & 0.748 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -152,9 +159,11 @@ uso de modelos no paramétricos para predecir.
 El TCH se predice mejor que la sacarosa. Esto es coherente con la agronomía: la \%Sac.Caña depende
 de la fisiología de maduración y del clima inmediatamente previo a la cosecha, señales poco
 representadas entre los predictores disponibles una vez excluida la fuga de información. La
-importancia de variables (Fig.~\ref{fig:regimp}) sitúa en los primeros lugares la \textbf{edad al
-corte}, la \textbf{vejez}, el \textbf{riego} y las \textbf{lluvias}, consistente con que la
-productividad emerge de la interacción clima--suelo--variedad--manejo.
+importancia de variables (Fig.~\ref{fig:regimp}) sitúa en los primeros lugares el \textbf{suelo},
+la \textbf{zona}, el \textbf{número de corte} y la \textbf{variedad} para TCH, mientras que en sacarosa
+dominan las \textbf{semanas de maduración}, la \textbf{edad al corte} y la \textbf{lluvia de los dos
+meses previos}, consistente con que la productividad emerge de la interacción
+clima--suelo--variedad--manejo.
 
 \begin{figure}[t]
 \centering
@@ -174,13 +183,14 @@ heterocedasticidad y colas no normales.}
 
 \subsection{Clasificación}
 La Tabla~\ref{tab:clf} muestra que Random Forest es el mejor clasificador en ambos objetivos. Para
-\textbf{niveles de \%Sac.Caña} alcanza \emph{Accuracy}$=0.61$, F1$=0.60$ y $\kappa{=}0.41$, muy por
-encima del benchmark logístico ($\kappa{=}0.21$). Para \textbf{niveles de TCH} el problema es más
-difícil (\emph{Accuracy}$=0.53$, $\kappa{=}0.29$), aunque también supera a los modelos de referencia.
-La matriz de confusión (Fig.~\ref{fig:clf}) revela que los errores se concentran entre clases
-\emph{adyacentes} (bajo$\leftrightarrow$medio, medio$\leftrightarrow$alto) y casi no ocurren entre
-extremos: el modelo ordena correctamente los lotes aunque dude en la frontera, que es el error
-operacionalmente menos costoso.
+\textbf{niveles de \%Sac.Caña} alcanza \emph{Accuracy}$=0.57$, F1$=0.56$ y $\kappa{=}0.35$, por
+encima del benchmark logístico ($\kappa{=}0.27$). Para \textbf{niveles de TCH} el problema es más
+difícil (\emph{Accuracy}$=0.52$, $\kappa{=}0.28$), aunque también supera a los modelos de referencia
+(logística $\kappa{=}0.18$).
+La matriz de confusión (Fig.~\ref{fig:clf}) muestra que los extremos se reconocen mejor (sacarosa
+alta: $97/144$; baja: $103/152$) y que la clase \emph{media} es la más difícil ($50/142$), pues se
+confunde con ambos lados. Los errores entre extremos (alto$\leftrightarrow$bajo) existen pero son
+minoría ($42$ de $239$ errores).
 
 \begin{table}[t]
 \caption{Desempeño en prueba --- Clasificación (3 niveles).}
@@ -192,14 +202,14 @@ operacionalmente menos costoso.
 \textbf{Objetivo} & \textbf{Modelo} & \textbf{Acc.} & \textbf{F1} & \textbf{$\kappa$} \\
 \midrule
 \multirow{3}{*}{nivel TCH}
- & \textbf{Random Forest} & \textbf{0.527} & \textbf{0.525} & \textbf{0.291} \\
- & KNN                    & 0.491 & 0.491 & 0.237 \\
- & Logística              & 0.475 & 0.462 & 0.211 \\
+ & \textbf{Random Forest} & \textbf{0.521} & \textbf{0.519} & \textbf{0.281} \\
+ & KNN                    & 0.493 & 0.491 & 0.240 \\
+ & Logística              & 0.454 & 0.442 & 0.180 \\
 \midrule
 \multirow{3}{*}{nivel \%Sac.}
- & \textbf{Random Forest} & \textbf{0.605} & \textbf{0.596} & \textbf{0.407} \\
- & XGBoost                & 0.589 & 0.576 & 0.382 \\
- & Logística              & 0.475 & 0.446 & 0.211 \\
+ & \textbf{Random Forest} & \textbf{0.571} & \textbf{0.559} & \textbf{0.355} \\
+ & XGBoost                & 0.550 & 0.545 & 0.325 \\
+ & Logística              & 0.511 & 0.486 & 0.265 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -208,14 +218,14 @@ operacionalmente menos costoso.
 \centering
 \includegraphics[width=\columnwidth]{clf_sac.png}
 \caption{Niveles de \%Sac.Caña: matriz de confusión (Random Forest) e importancia de variables.
-Los errores se concentran entre clases adyacentes y casi no ocurren entre extremos.}
+La clase media es la más difícil; los extremos se reconocen mejor.}
 \label{fig:clf}
 \end{figure}
 
-La regularización en la logística y la importancia de variables de los árboles coinciden en señalar
-la \textbf{edad/número de cortes} y la \textbf{dosis de madurante} entre los predictores más
-informativos para la sacarosa, lo que tiene sentido agronómico: la maduración y la ventana de corte
-gobiernan la concentración de azúcar. La Fig.~\ref{fig:resumen} sintetiza la ganancia de los
+La importancia de variables del Random Forest señala la \textbf{lluvia}, las \textbf{semanas de
+maduración} y la \textbf{edad} entre los predictores más informativos para la sacarosa, lo que tiene
+sentido agronómico: el agua al final del ciclo y la ventana de maduración gobiernan la concentración
+de azúcar. La Fig.~\ref{fig:resumen} sintetiza la ganancia de los
 modelos no lineales frente a los benchmarks en las cuatro tareas.
 
 \begin{figure}[t]

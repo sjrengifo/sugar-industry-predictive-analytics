@@ -48,8 +48,11 @@ LEAKAGE_HISTORICO = [
 ]
 
 # Identificadores sin poder predictivo (descartar).
+# Nota: 'Cod.Estado #' NO es un identificador: es el número de corte (0 = plantilla,
+# 1, 2, ... = socas). Se conserva renombrado como 'Num_corte'. 'Cod.Estado' es su
+# versión en texto (redundante) y 'Cod. T.Cultivo' es el código de 'Cultivo'.
 ID_COLS_HISTORICO = [
-    "Nombre", "Hacienda", "Suerte", "Cod.Estado #", "Cod.Estado",
+    "Nombre", "Hacienda", "Suerte", "Cod.Estado",
     "Codigo Estacion", "Cod. T.Cultivo", "Destino 1=Semilla",
 ]
 
@@ -57,10 +60,15 @@ ID_COLS_HISTORICO = [
 # clasificar UNA objetivo no debe usarse la OTRA como predictor directo.
 ID_COLS_IPSA = ["Unnamed: 0", "NOME", "FAZ", "TAL"]
 
+# 'me' (materia extraña, %) tiene la misma escala que '%ME Tot' de HISTORICO, que se
+# mide en el ingenio al recibir la caña cosechada -> post-cosecha, se excluye.
+LEAKAGE_IPSA = ["me"]
+
 # ----------------------------------------------------------------------
 # Parámetros de preprocesamiento
 # ----------------------------------------------------------------------
 HIGH_MISSING_THRESHOLD = 60.0   # % de nulos por encima del cual se descarta una columna
+TCH_VALID_RANGE = (20, 300)     # t/ha fuera de este rango = error de registro (se eliminan)
 RARE_CATEGORY_TOP_N = 15        # niveles a conservar en categóricas de alta cardinalidad
 
 # ----------------------------------------------------------------------
@@ -69,20 +77,23 @@ RARE_CATEGORY_TOP_N = 15        # niveles a conservar en categóricas de alta ca
 # Regresión (HISTORICO): agronomía + manejo + clima PRE-cosecha.
 # NOTA: las climáticas de estación (Temp/Humedad/Radiación/Precipitación "Ciclo")
 # se EXCLUYEN porque están ~78.5% nulas (solo lotes con 'Codigo Estacion'); la señal
-# climática la aportan las variables 'Lluvias*', que están completas.
-CATEGORICAL_HISTORICO = ["Zona", "Tenencia", "Suelo", "Variedad"]
+# climática la aportan las variables 'Lluvias*' (con sus ceros falsos imputados).
+# '%Infest.Diatrea' se excluye por tener 73% de nulos. La edad desde la siembra
+# (derivada de 'F.Siembra') se descarta por ser casi igual a 'Num_corte' (r=0.96, VIF~14).
+CATEGORICAL_HISTORICO = ["Zona", "Tenencia", "Suelo", "Variedad", "Cultivo"]
 NUMERIC_HISTORICO = [
-    "Area Neta", "Dist Km", "Edad Ult Cos", "Vejez", "Dosis Madurante",
-    "Semanas mad.", "Num.Riegos", "M3 Riego", "%Infest.Diatrea",
+    "Area Neta", "Dist Km", "Edad Ult Cos", "Num_corte", "Vejez",
+    "Dosis Madurante", "Semanas mad.", "Num.Riegos", "M3 Riego",
     "Lluvias (2 Meses Ant.)", "Lluvias Ciclo",
 ]
 PREDICTORS_HISTORICO = CATEGORICAL_HISTORICO + NUMERIC_HISTORICO
 
 # Clasificación (BD_IPSA): predictores del enunciado, SIN las columnas constantes
-# (tipocorte, variedad, madurada, producto son monovalor en esta base → se descartan).
+# (tipocorte, variedad, madurada, producto son monovalor en esta base → se descartan)
+# y sin 'me' (post-cosecha, ver LEAKAGE_IPSA).
 CATEGORICAL_IPSA = ["grupo_tenencia"]
 NUMERIC_IPSA = [
-    "dosismad", "semsmad", "edad", "cortes", "me", "vejez",
+    "dosismad", "semsmad", "edad", "cortes", "vejez",
     "mes", "periodo", "lluvias", "pct_diatrea",
 ]
 PREDICTORS_IPSA = CATEGORICAL_IPSA + NUMERIC_IPSA

@@ -38,24 +38,27 @@ Rúbrica: alimenta *Claridad y Rigor* + *Comunicación*.
 
 Rúbrica: *Claridad y Rigor* (20%).
 
-### Regresión (`02`, HISTORICO_SUERTES) ✅
-- [x] Reporte de nulos por columna (`dl.missing_report`) + gráfico.
-- [x] Descartar columnas con >60% nulos (incl. clima de estación 78.5% nulo) y justificarlo.
-- [x] Distribuciones + boxplots de TCH y %Sac.Caña; outliers por IQR (se conservan).
-- [x] **Matriz de correlación y detección de data leakage** (Rdto 0.97, TAH 0.87...; excluidas).
-- [x] Selección y justificación de predictores; descartar identificadores; agrupar raras.
-- [x] **VIF** sobre numéricas (`ev.compute_vif`).
-- [x] Imputación justificada (mediana; `Dosis Madurante`→0) + `ColumnTransformer`.
-- [x] Guardado `data/processed/historico_clean.parquet` (verificado sin leakage).
+### Regresión (`02`, HISTORICO_SUERTES) ✅ (refinado)
+- [x] Leakage por correlación (Rdto 0.97, TAH 0.87...) excluido; identificadores revisados:
+      `Cod.Estado #` resultó ser el **número de corte** → se conserva como `Num_corte`.
+- [x] Predictores justificados con la Tarea 1 (+ `Cultivo` orgánico/normal); edad derivada de
+      `F.Siembra` descartada por redundante con `Num_corte` (r=0.96, VIF≈14).
+- [x] % nulos por columna; >60% descartadas (insumos, clima de estación, diatrea).
+- [x] **Ceros falsos de lluvia (37%)** imputados con la mediana de la misma zona y mes;
+      madurante/semanas/riegos vacíos → 0 (no se aplicó); suelo desde el mismo lote o "Desconocido".
+- [x] Calidad: zona `ip05`, semanas negativas, lotes de semilla y TCH fuera de 20–300 t/ha (300 filas).
+- [x] Distribuciones (hist, boxplot, Q-Q, D'Agostino), outliers por IQR, correlaciones y
+      dispersión (TCH vs edad, %Sac vs lluvia de maduración), VIF final < 2.5.
 
-### Clasificación (`03`, BD_IPSA_1940) ✅
-- [x] Descartar columnas **constantes** (`tipocorte`, `variedad`, `madurada`, `producto` — una sola variedad).
-- [x] Crear objetivos por terciles (`pp.make_tercile_labels`) para TCH y sacarosa.
-- [x] EDA de predictores y balance de clases (3 clases ~705–761, balanceadas).
-- [x] Correlaciones del enunciado verificadas (edad~cortes = −0.28; TCH~sacarosa = −0.21).
-- [x] Guardado `data/processed/ipsa_clean.parquet`.
+### Clasificación (`03`, BD_IPSA_1940) ✅ (refinado)
+- [x] Descartar 4 columnas **constantes** y `me` (materia extraña, post-cosecha → leakage).
+- [x] Sin nulos, pero **31% de ceros falsos en lluvias** → mediana del mismo mes; valores
+      imposibles (`semsmad` < 0, `dosismad` = 9) y un TCH de 6 t/ha corregidos.
+- [x] Terciles → 3 clases balanceadas (705–760); cruce de niveles TCH × sacarosa.
+- [x] Correlaciones del enunciado verificadas (edad~cortes −0.28; TCH~sacarosa −0.21;
+      lluvias~sacarosa −0.29 tras imputar) y VIF < 2.5.
 - **Verificación:** ✅ ningún predictor final es leakage/constante; decisiones documentadas;
-  3 clases balanceadas; ambos notebooks ejecutan de punta a punta (nbconvert).
+  ambos notebooks ejecutan de punta a punta (nbconvert).
 
 ---
 
@@ -71,15 +74,15 @@ Helpers reutilizables en `src/modeling.py` (split, pipelines, tuning, CV).
 - [x] Diagnóstico de supuestos (residuos vs. ajustados, Q-Q, Breusch-Pagan → heterocedasticidad).
 - [x] Avanzados: Random Forest y XGBoost (tuning CV=5).
 - [x] Métricas R²/RMSE/MAE + feature importance + real-vs-predicho.
-- **Resultado:** TCH → **XGBoost** test R²=0.47, RMSE=24.2 (vs lineal R²=0.28);
-  %Sac.Caña → **RandomForest** test R²=0.40, RMSE=0.89 (vs lineal R²=0.23).
+- **Resultado:** TCH → **XGBoost** test R²=0.50, RMSE=22.7 (vs lineal R²=0.27);
+  %Sac.Caña → **RandomForest** test R²=0.41, RMSE=0.87 (vs lineal R²=0.26).
 
 ### Clasificación (`05`) — para niveles de TCH y de %Sac.Caña ✅
 - [x] Benchmark: Logística multinomial (L1/L2) + KNN (k óptimo por CV).
 - [x] Avanzados: Random Forest, XGBoost, SVM (RBF).
 - [x] Métricas Accuracy/Precision/Recall/F1/Kappa + matriz de confusión + importancias.
-- **Resultado:** niveles TCH → **RandomForest** Acc=0.53, F1=0.52, Kappa=0.29;
-  niveles %Sac.Caña → **RandomForest** Acc=0.61, F1=0.60, Kappa=0.41 (vs logística ~0.47).
+- **Resultado:** niveles TCH → **RandomForest** Acc=0.52, F1=0.52, Kappa=0.28 (vs logística 0.18);
+  niveles %Sac.Caña → **RandomForest** Acc=0.57, F1=0.56, Kappa=0.35 (vs logística 0.27).
 - **Verificación:** ✅ hiperparámetros por CV (no sobre test); test solo al final; árboles sin
   escalado, lineales/KNN/SVM con escalado; reproducible con `cfg.RANDOM_STATE`; ambos notebooks
   ejecutan de punta a punta (nbconvert). Mejores modelos serializados en `models/`.
@@ -101,8 +104,8 @@ el notebook 06 y el informe **no re-entrenan**, consolidan.
       Conclusiones y trabajo futuro + 12 referencias.
 - [x] Propuestas de mejora (NDVI/Sentinel, sensores de campo, monitoreo en tiempo real,
       selección de variables/regularización) y limitaciones éticas/prácticas.
-- **Resultado consolidado:** TCH→XGBoost R²=0.47 (+0.19 vs lineal); %Sac.Caña→RF R²=0.40 (+0.17);
-  nivel_TCH→RF Acc=0.53/κ=0.29; nivel_Sac→RF Acc=0.61/κ=0.41 (+0.20 vs logística).
+- **Resultado consolidado:** TCH→XGBoost R²=0.50 (+0.23 vs lineal); %Sac.Caña→RF R²=0.41 (+0.15);
+  nivel_TCH→RF Acc=0.52/κ=0.28; nivel_Sac→RF Acc=0.57/κ=0.35 (+0.09 vs logística).
 - **Verificación:** ✅ cada número del informe sale de los CSV; `informe.pdf` ≤5 páginas (3),
   formato IEEE, sin código; notebook 06 ejecuta de punta a punta (nbconvert) sin re-entrenar.
 
