@@ -36,8 +36,8 @@ niveles alto/medio/bajo. Partiendo de una línea base interpretable (OLS, regres
 se avanza a modelos no lineales (Random Forest, XGBoost, SVM), con una metodología rigurosa que
 excluye la fuga de información (variables post-cosecha), valida con hold-out 80/20 y validación
 cruzada $k{=}5$, y ajusta hiperparámetros solo en entrenamiento. Los modelos no lineales superan
-de forma consistente a los de referencia: XGBoost alcanza $R^2{=}0.50$ en TCH (frente a $0.27$ del
-modelo lineal) y Random Forest $R^2{=}0.41$ en sacarosa; en clasificación, Random Forest obtiene
+a los de referencia: XGBoost alcanza $R^2{=}0.52$ en TCH (frente a $0.27$ del
+modelo lineal) y $R^2{=}0.42$ en sacarosa; en clasificación, Random Forest obtiene
 $\kappa{=}0.35$ para niveles de sacarosa (frente a $0.27$ del benchmark logístico). Los resultados
 confirman la naturaleza compleja y no lineal de las relaciones clima--suelo--variedad--manejo y
 ofrecen una herramienta para anticipar decisiones de cosecha antes de disponer de mediciones de
@@ -88,7 +88,7 @@ número de corte (\texttt{Cod.Estado\#}, que resultó ser plantilla/soca y no un
 vejez. Se descartan identificadores y columnas con más del $60\%$ de nulos ---insumos, climáticas
 de estación ($78\%$ nulas) y diatraea ($73\%$)---. La edad derivada de \texttt{F.Siembra} se descarta
 por redundante con el número de corte ($r{=}0.96$, VIF$\approx14$); el VIF final de todos los
-predictores es $<2.5$. En \texttt{BD\_IPSA} se eliminan cuatro columnas \emph{constantes} (una sola
+predictores es $\le 2.5$. En \texttt{BD\_IPSA} se eliminan cuatro columnas \emph{constantes} (una sola
 variedad) y \texttt{me} (materia extraña, medida post-cosecha).
 
 \textbf{Fuga de información.} El enunciado y el análisis de correlaciones confirman que variables
@@ -112,14 +112,15 @@ de \emph{pipelines}, con escalado estándar solo para los modelos sensibles a la
 \subsection{Modelos, validación y métricas}
 Para cada tarea se compara una \textbf{línea base interpretable} con \textbf{modelos avanzados}. En
 regresión, el benchmark es OLS (statsmodels), usado para leer signos, magnitud y significancia de
-los coeficientes y para \emph{diagnosticar supuestos} (residuos vs.\ ajustados, Q--Q, prueba de
-Breusch--Pagan); los avanzados son Random Forest y XGBoost. En clasificación, los benchmarks son
-regresión logística multinomial (regularización L1/L2) y KNN; los avanzados, Random Forest, XGBoost
+los coeficientes y para \emph{diagnosticar supuestos} (gráficos de residuos y pruebas RESET, Breusch--Pagan y
+Jarque--Bera); los avanzados son Random Forest y XGBoost. En clasificación, los benchmarks son
+regresión logística multinomial (regularización L1/L2, cuya ruta se usa para seleccionar
+variables) y KNN ($k$ impar entre 1 y 79); los avanzados, Random Forest, XGBoost
 y SVM (kernel RBF).
 
 La \textbf{validación} combina un \emph{hold-out} 80/20 ---el conjunto de prueba no se toca hasta la
 evaluación final--- con \emph{validación cruzada} $k{=}5$ en entrenamiento, usada tanto para el
-ajuste de hiperparámetros (\texttt{GridSearchCV}) como para una comparación honesta entre modelos.
+ajuste de hiperparámetros (\texttt{GridSearchCV}) como para \emph{escoger} el mejor modelo.
 Las \textbf{métricas} son $R^2$, RMSE y MAE en regresión, y \emph{Accuracy}, \emph{Precision},
 \emph{Recall}, F1 (macro) y $\kappa$ de Cohen en clasificación. Los árboles se entrenan sin escalado;
 los modelos lineales, KNN y SVM, con escalado.
@@ -127,15 +128,21 @@ los modelos lineales, KNN y SVM, con escalado.
 \section{Resultados y Discusión}
 
 \subsection{Regresión}
-La Tabla~\ref{tab:reg} resume el desempeño en prueba. En \textbf{TCH}, XGBoost obtiene el mejor
-ajuste ($R^2{=}0.50$, RMSE$=22.7$), con una mejora de $+0.23$ en $R^2$ sobre el modelo lineal
-($R^2{=}0.27$). En \textbf{\%Sac.Caña}, Random Forest lidera ($R^2{=}0.41$, RMSE$=0.87$), $+0.15$
-sobre el lineal. El OLS presenta heterocedasticidad (Breusch--Pagan $p<0.05$) y colas no normales en
-el Q--Q (Fig.~\ref{fig:diag}): es valioso para interpretar, pero viola supuestos, lo que respalda el
-uso de modelos no paramétricos para predecir.
+La Tabla~\ref{tab:reg} resume el desempeño en prueba; el modelo se escoge por el menor RMSE en
+validación cruzada y la prueba lo confirma. En \textbf{TCH}, XGBoost obtiene el mejor ajuste
+($R^2{=}0.52$, RMSE$=22.4$ t/ha, $\approx17\%$ del TCH medio), casi el doble
+del modelo lineal ($R^2{=}0.27$). En \textbf{\%Sac.Caña}, XGBoost ($R^2{=}0.42$) y
+Random Forest ($R^2{=}0.41$) quedan prácticamente empatados, $+0.16$
+sobre el lineal. El OLS sirve para interpretar: más edad al corte ($+6$ t/ha por mes) y menos cortes
+aumentan el TCH; la lluvia de los dos meses previos reduce la sacarosa ($-0.32$ puntos por cada
+100 mm) y el madurante la aumenta; el cultivo orgánico tiene $1.3$ puntos menos de sacarosa. Su
+diagnóstico (Fig.~\ref{fig:diag}) muestra linealidad aceptable en TCH (RESET $p{=}0.40$), pero
+heterocedasticidad (Breusch--Pagan $p<0.05$) y colas más pesadas que la normal, por lo que los
+$p$-values se calculan con errores robustos (HC3) y se recurre a modelos no paramétricos para
+predecir.
 
 \begin{table}[t]
-\caption{Desempeño en prueba --- Regresión (hold-out 20\%).}
+\caption{Desempeño en prueba --- Regresión (hold-out 20\%). En negrita, el modelo escogido por validación cruzada.}
 \label{tab:reg}
 \centering
 \footnotesize
@@ -144,13 +151,13 @@ uso de modelos no paramétricos para predecir.
 \textbf{Objetivo} & \textbf{Modelo} & $\mathbf{R^2}$ & \textbf{RMSE} & \textbf{MAE} \\
 \midrule
 \multirow{3}{*}{TCH}
- & \textbf{XGBoost} & \textbf{0.502} & \textbf{22.75} & 17.16 \\
- & Random Forest    & 0.452 & 23.88 & 17.95 \\
- & Lineal (OLS)     & 0.272 & 27.53 & 21.25 \\
+ & \textbf{XGBoost} & \textbf{0.517} & \textbf{22.40} & 16.74 \\
+ & Random Forest    & 0.452 & 23.87 & 17.95 \\
+ & Lineal (OLS)     & 0.273 & 27.51 & 21.22 \\
 \midrule
 \multirow{3}{*}{\%Sac.Caña}
- & \textbf{Random Forest} & \textbf{0.411} & \textbf{0.868} & 0.654 \\
- & XGBoost                & 0.403 & 0.874 & 0.665 \\
+ & \textbf{XGBoost}       & \textbf{0.417} & \textbf{0.863} & 0.656 \\
+ & Random Forest          & 0.411 & 0.868 & 0.654 \\
  & Lineal (OLS)           & 0.260 & 0.973 & 0.748 \\
 \bottomrule
 \end{tabular}
@@ -159,25 +166,25 @@ uso de modelos no paramétricos para predecir.
 El TCH se predice mejor que la sacarosa. Esto es coherente con la agronomía: la \%Sac.Caña depende
 de la fisiología de maduración y del clima inmediatamente previo a la cosecha, señales poco
 representadas entre los predictores disponibles una vez excluida la fuga de información. La
-importancia de variables (Fig.~\ref{fig:regimp}) sitúa en los primeros lugares el \textbf{suelo},
-la \textbf{zona}, el \textbf{número de corte} y la \textbf{variedad} para TCH, mientras que en sacarosa
-dominan las \textbf{semanas de maduración}, la \textbf{edad al corte} y la \textbf{lluvia de los dos
-meses previos}, consistente con que la productividad emerge de la interacción
-clima--suelo--variedad--manejo.
+importancia por permutación (Fig.~\ref{fig:regimp}) sitúa en los primeros lugares la
+\textbf{distancia al ingenio} ---que identifica la ubicación de la hacienda---, la \textbf{edad al
+corte}, el \textbf{número de corte}, la \textbf{variedad} y el \textbf{suelo} para TCH, mientras que en
+sacarosa dominan las \textbf{semanas de maduración} y la \textbf{lluvia de los dos meses previos},
+consistente con que el tonelaje depende del sitio y del ciclo, y la sacarosa de la maduración.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{reg_imp_pred_tch.png}
-\caption{TCH: importancia de variables (XGBoost) y valores reales vs.\ predichos. El ajuste es bueno
-en el rango central y se dispersa en los extremos (lotes atípicos).}
+\caption{TCH: importancia por permutación (XGBoost) y valores reales vs.\ predichos. El ajuste es
+bueno en el rango central; los lotes extremos se subestiman o sobreestiman.}
 \label{fig:regimp}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{reg_diag_tch.png}
-\caption{Diagnóstico de supuestos del OLS (TCH): residuos vs.\ ajustados y Q--Q. Se observa
-heterocedasticidad y colas no normales.}
+\caption{Diagnóstico de supuestos del OLS (TCH): linealidad, escala-localización, histograma y Q--Q
+de residuos. Se observa heterocedasticidad y colas más pesadas que la normal.}
 \label{fig:diag}
 \end{figure}
 
@@ -190,10 +197,10 @@ difícil (\emph{Accuracy}$=0.52$, $\kappa{=}0.28$), aunque también supera a los
 La matriz de confusión (Fig.~\ref{fig:clf}) muestra que los extremos se reconocen mejor (sacarosa
 alta: $97/144$; baja: $103/152$) y que la clase \emph{media} es la más difícil ($50/142$), pues se
 confunde con ambos lados. Los errores entre extremos (alto$\leftrightarrow$bajo) existen pero son
-minoría ($42$ de $239$ errores).
+minoría ($42$ de $188$ errores).
 
 \begin{table}[t]
-\caption{Desempeño en prueba --- Clasificación (3 niveles).}
+\caption{Desempeño en prueba --- Clasificación (3 niveles). En negrita, el modelo escogido por validación cruzada.}
 \label{tab:clf}
 \centering
 \footnotesize
@@ -203,13 +210,13 @@ minoría ($42$ de $239$ errores).
 \midrule
 \multirow{3}{*}{nivel TCH}
  & \textbf{Random Forest} & \textbf{0.521} & \textbf{0.519} & \textbf{0.281} \\
- & KNN                    & 0.493 & 0.491 & 0.240 \\
- & Logística              & 0.454 & 0.442 & 0.180 \\
+ & KNN ($k{=}11$)        & 0.493 & 0.491 & 0.240 \\
+ & Logística (L1)         & 0.454 & 0.442 & 0.180 \\
 \midrule
 \multirow{3}{*}{nivel \%Sac.}
  & \textbf{Random Forest} & \textbf{0.571} & \textbf{0.559} & \textbf{0.355} \\
  & XGBoost                & 0.550 & 0.545 & 0.325 \\
- & Logística              & 0.511 & 0.486 & 0.265 \\
+ & Logística (L1)         & 0.511 & 0.486 & 0.265 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -222,29 +229,32 @@ La clase media es la más difícil; los extremos se reconocen mejor.}
 \label{fig:clf}
 \end{figure}
 
-La importancia de variables del Random Forest señala la \textbf{lluvia}, las \textbf{semanas de
-maduración} y la \textbf{edad} entre los predictores más informativos para la sacarosa, lo que tiene
-sentido agronómico: el agua al final del ciclo y la ventana de maduración gobiernan la concentración
-de azúcar. La Fig.~\ref{fig:resumen} sintetiza la ganancia de los
+La ruta de regularización L1 de la logística y la importancia por permutación del Random Forest
+coinciden: para la sacarosa el predictor más informativo es la \textbf{lluvia} previa al corte
+(seguida de las semanas de maduración y el mes), y para el TCH, el \textbf{número de cortes} y el
+periodo. Tiene sentido agronómico: el agua al final del ciclo y la maduración gobiernan la
+concentración de azúcar, y cada soca produce menos. No todos los modelos avanzados ganan: en
+niveles de TCH, XGBoost y SVM quedan por debajo de KNN, en parte por el tamaño de la base
+($2\,186$ cosechas). La Fig.~\ref{fig:resumen} sintetiza la ganancia de los
 modelos no lineales frente a los benchmarks en las cuatro tareas.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{resumen_comparativo.png}
-\caption{Resumen comparativo: $R^2$ (regresión) y $\kappa$ (clasificación) en prueba. Los modelos
-no lineales (azul/naranja) superan de forma consistente a los de referencia.}
+\caption{Resumen comparativo: $R^2$ (regresión) y $\kappa$ (clasificación) en prueba. El mejor
+modelo no lineal supera a los de referencia en las cuatro tareas.}
 \label{fig:resumen}
 \end{figure}
 
 \section{Conclusiones y Trabajo Futuro}
-Los modelos no lineales superan de forma consistente a los benchmarks en las cuatro tareas, lo que
+El mejor modelo no lineal supera a los benchmarks en las cuatro tareas, lo que
 \emph{confirma empíricamente} la naturaleza compleja y no lineal de las relaciones
 clima--suelo--variedad--manejo anticipada en la revisión de contexto y en la literatura. Aun con
 coeficientes de determinación y $\kappa$ moderados ---esperables tras excluir rigurosamente la fuga
 de información---, los modelos son útiles para \textbf{priorizar y ordenar lotes} y \textbf{anticipar
 productividad y calidad} antes de la cosecha, apoyando decisiones de corte, logística de molienda y
-manejo localizado en el Ingenio Providencia. Variables accionables como la ventana de maduración, la
-dosis de madurante y el riego constituyen palancas de manejo; la variedad y el clima acotan el techo
+manejo localizado en el Ingenio Providencia. Variables accionables como la edad al corte, las semanas de
+maduración y el manejo del agua al final del ciclo constituyen palancas de manejo; la variedad y el clima acotan el techo
 alcanzable.
 
 \textbf{Propuestas de mejora.} (i) Incorporar \emph{percepción remota} ---índices de vegetación

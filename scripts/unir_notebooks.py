@@ -52,16 +52,19 @@ import numpy as np, pandas as pd, joblib
 import matplotlib.pyplot as plt, seaborn as sns
 from scipy import stats
 import statsmodels.api as sm
-from statsmodels.stats.diagnostic import het_breuschpagan
+from statsmodels.stats.diagnostic import het_breuschpagan, linear_reset
+from sklearn.base import clone
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.inspection import permutation_importance
 from IPython.display import Image, display
 from src import config as cfg, data_loading as dl, preprocessing as pp, modeling as md, evaluation as ev
 
 pd.set_option('display.max_columns', 100)
 sns.set_theme(style='whitegrid')
-for carpeta in [cfg.FIGURES, cfg.DATA_PROCESSED, cfg.MODELS, cfg.ROOT / 'reports' / 'tables']:
+for carpeta in [cfg.FIGURES, cfg.DATA_PROCESSED, cfg.MODELS, cfg.TABLES]:
     carpeta.mkdir(parents=True, exist_ok=True)"""
 
 # Líneas de configuración que ya están en la celda SETUP y se quitan de la primera celda de cada parte.
@@ -90,7 +93,7 @@ la carpeta `src/` y los datos originales en `data/raw/`. El informe en formato I
 
 > **Para ejecutarlo:** correr las celdas en orden de arriba a abajo. La Parte 2 y la Parte 3
 > guardan los datos limpios que usan las Partes 4 y 5, y estas guardan las tablas de métricas que
-> lee la Parte 6. La Parte 4 es la más lenta (unos 3 minutos) por la búsqueda de hiperparámetros."""
+> lee la Parte 6. La Parte 4 es la más lenta (unos 3 a 5 minutos) por la búsqueda de hiperparámetros."""
 
 
 def renumerar(texto, mapa):
@@ -126,8 +129,10 @@ def main():
                     if nombre == "01_contexto_negocio":
                         fuentes = c.source
                         continue
-                    # Partes 2 y 3: se conserva el resumen y se quita su lista de fuentes local.
+                    # Demás partes: se conserva lo que haya antes (p. ej. el resumen) y se quita la lista local.
                     c.source = c.source.split("## Fuentes")[0].rstrip().rstrip("-").rstrip()
+                    if not c.source:
+                        continue
                 if i == 0:
                     c.source = re.sub(r"^# .*", f"# {parte} · {titulo}", c.source, count=1)
                     c.source = "---\n" + c.source

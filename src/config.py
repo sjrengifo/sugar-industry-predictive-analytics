@@ -14,6 +14,7 @@ DATA_RAW = ROOT / "data" / "raw"
 DATA_INTERIM = ROOT / "data" / "interim"
 DATA_PROCESSED = ROOT / "data" / "processed"
 FIGURES = ROOT / "reports" / "figures"
+TABLES = ROOT / "reports" / "tables"
 MODELS = ROOT / "models"
 
 HISTORICO_XLSX = DATA_RAW / "HISTORICO_SUERTES.xlsx"      # regresión

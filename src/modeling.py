@@ -53,12 +53,16 @@ def preprocessors(numeric: list[str], categorical: list[str]):
 # Catálogo de modelos (pipeline = preprocesador + estimador)
 # ----------------------------------------------------------------------
 def make_regressors(numeric, categorical) -> dict[str, tuple[Pipeline, dict]]:
-    """{nombre: (pipeline, param_grid)} para regresión (RF y XGBoost)."""
+    """{nombre: (pipeline, param_grid)} para regresión (RF y XGBoost).
+
+    Los estimadores usan n_jobs=1: el paralelismo lo pone GridSearchCV (n_jobs=-1);
+    si ambos usan todos los núcleos, los procesos compiten y el ajuste se vuelve muy lento.
+    """
     _, unscaled = preprocessors(numeric, categorical)
     rf = Pipeline([("prep", unscaled),
-                   ("model", RandomForestRegressor(random_state=cfg.RANDOM_STATE, n_jobs=-1))])
+                   ("model", RandomForestRegressor(random_state=cfg.RANDOM_STATE, n_jobs=1))])
     xgb = Pipeline([("prep", unscaled),
-                    ("model", XGBRegressor(random_state=cfg.RANDOM_STATE, n_jobs=-1,
+                    ("model", XGBRegressor(random_state=cfg.RANDOM_STATE, n_jobs=1,
                                            tree_method="hist"))])
     return {
         # Grids modestos: prioridad que el notebook corra de punta a punta en
@@ -70,7 +74,7 @@ def make_regressors(numeric, categorical) -> dict[str, tuple[Pipeline, dict]]:
         }),
         "XGBoost": (xgb, {
             "model__n_estimators": [400],
-            "model__max_depth": [4, 6],
+            "model__max_depth": [4, 6, 8],
             "model__learning_rate": [0.05, 0.1],
         }),
     }
@@ -90,9 +94,9 @@ def make_classifiers(numeric, categorical) -> dict[str, tuple[Pipeline, dict]]:
     knn = scaled_pipe(KNeighborsClassifier())
     svm = scaled_pipe(SVC(random_state=cfg.RANDOM_STATE))
     rf = Pipeline([("prep", unscaled),
-                   ("model", RandomForestClassifier(random_state=cfg.RANDOM_STATE, n_jobs=-1))])
+                   ("model", RandomForestClassifier(random_state=cfg.RANDOM_STATE, n_jobs=1))])
     xgb = Pipeline([("prep", unscaled),
-                    ("model", XGBClassifier(random_state=cfg.RANDOM_STATE, n_jobs=-1,
+                    ("model", XGBClassifier(random_state=cfg.RANDOM_STATE, n_jobs=1,
                                             tree_method="hist"))])
     return {
         "Logistica": (logit, {
@@ -100,7 +104,7 @@ def make_classifiers(numeric, categorical) -> dict[str, tuple[Pipeline, dict]]:
             "model__C": [0.1, 1.0, 10.0],
         }),
         "KNN": (knn, {
-            "model__n_neighbors": [5, 11, 21, 31],
+            "model__n_neighbors": list(range(1, 80, 2)),  # curva de k en el notebook
             "model__weights": ["uniform", "distance"],
         }),
         "RandomForest": (rf, {
