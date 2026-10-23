@@ -95,25 +95,27 @@ CV k=5 en entrenamiento; la prueba solo confirma al final.
 
 ---
 
-## Fase 4 — Resultados e informe (Tarea 4) · notebook `06` + `reports/report/` ✅ (hecho)
+## Fase 4 — Resultados e informe (Tarea 4) · notebook `06` + `reports/report/` ✅ (refinado)
 
 Rúbrica: *Comunicación* (20%) + *Innovación* (20%).
 Fuente de verdad: tablas de métricas en `reports/tables/*.csv` (generadas por 04/05);
 el notebook 06 y el informe **no re-entrenan**, consolidan.
 
-- [x] Tablas comparativas de todos los modelos (4 CSV → tablas unificadas en `06`).
-- [x] Visualizaciones: importancia de variables, real vs. predicho, matrices de confusión
-      + figura nueva `resumen_comparativo.png` (benchmark vs. avanzados).
-- [x] Interpretación de negocio conectada con la Tarea 1 (no linealidad clima–suelo–variedad–manejo).
-- [x] Informe IEEE **4 páginas** (`reports/report/informe.pdf`, clase IEEEtran, español, dos
-      columnas, sin código): Resumen, Introducción, Metodología, Resultados/Discusión,
-      Conclusiones y trabajo futuro + 12 referencias.
-- [x] Propuestas de mejora (NDVI/Sentinel, sensores de campo, monitoreo en tiempo real,
-      selección de variables/regularización) y limitaciones éticas/prácticas.
+- [x] Notebook 06 reescrito en tono estudiantil: tablas comparativas, gráfica resumen, lecturas
+      "¿Qué vemos?", coeficientes de la logística L1 y conclusiones para el negocio.
+- [x] Informe IEEE de **4 páginas** (`reports/report/informe.pdf`, IEEEtran, español, sin código),
+      reescrito en lenguaje sencillo y con más espacio para resultados y discusión:
+  - Introducción con las cifras y fuentes verificadas de la Tarea 1 (9 referencias en formato IEEE).
+  - Metodología: datos, selección de variables, faltantes (explicados por su significado),
+    atípicos, modelos, validación 80/20 + CV k=5 y métricas.
+  - Resultados: tablas con **todos** los modelos (3 de regresión y 5 de clasificación), importancia
+    por permutación, real vs. predicho, coeficientes de la logística L1 y matriz de confusión.
+  - Conclusiones: utilidad para el ingenio, mejoras concretas (NDVI, sensores, monitoreo semanal
+    con reentrenamiento) y limitaciones prácticas y éticas.
 - **Resultado consolidado:** TCH→XGBoost R²=0.52 (+0.25 vs lineal); %Sac.Caña→XGBoost R²=0.42 (+0.16);
   nivel_TCH→RF Acc=0.52/κ=0.28; nivel_Sac→RF Acc=0.57/κ=0.35 (+0.09 vs logística).
-- **Verificación:** ✅ cada número del informe sale de los CSV; `informe.pdf` ≤5 páginas (4),
-  formato IEEE, sin código; notebook 06 ejecuta de punta a punta (nbconvert) sin re-entrenar.
+- **Verificación:** ✅ cada número del informe sale de los CSV; ≤5 páginas (4); notebook único
+  ejecuta de punta a punta.
 
 ---
 
