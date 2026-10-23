@@ -74,6 +74,8 @@ INTRO = """\
 # Laboratorio 1 — Predicción y clasificación en la industria azucarera
 ### Ingenio Providencia · TCH y %Sac.Caña
 
+**Integrantes:** Juan Manuel Ramirez · Juan Sebastian Poveda · Samuel Jose Rengifo
+
 Este notebook tiene **todo el desarrollo del laboratorio** en orden, siguiendo las cuatro tareas
 del enunciado:
 
