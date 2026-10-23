@@ -43,15 +43,18 @@ caña de azúcar, TCH, sacarosa, regresión, clasificación, XGBoost, Random For
 
 \section{Introducción}
 La caña de azúcar es uno de los cultivos más importantes del valle del río Cauca. El sector
-aporta el 0.6\,\% del PIB nacional, genera unos 286\,000 empleos directos e indirectos, y en los
-municipios donde opera seis de cada diez familias dependen de él \cite{agro_empleos,agro_balance}.
+aporta el 0.6\,\% del PIB nacional y el 2.4\,\% del PIB agrícola, tiene unas 238\,000 ha
+sembradas, reúne 12 ingenios en Asocaña y genera unos 286\,000 empleos directos e indirectos. En
+los municipios donde opera, seis de cada diez familias dependen de él \cite{agro_empleos,agro_balance}.
 Por eso, aunque una mejora de pocos puntos en productividad o calidad parezca pequeña, tiene un
 efecto grande en la región.
 
 El Ingenio Providencia, en El Cerrito (Valle del Cauca), cultiva más de 30\,000 ha y en 2024
-procesó más de 3.3 millones de toneladas de caña \cite{eltiempo}. Desde 1999 produce caña orgánica
-\cite{redagricola}, y en nuestros datos los lotes orgánicos tienen un TCH parecido al de los
-convencionales pero menos sacarosa (10.6\,\% contra 12.4\,\%), como también reporta la fuente.
+procesó más de 3.3 millones de toneladas de caña. Su cosecha es mecanizada y sin quema, y es el
+único ingenio del mundo con certificación B Corp \cite{eltiempo}. Desde 1999 produce caña orgánica,
+con control biológico de plagas y compost en lugar de químicos \cite{redagricola}. Esto se nota en
+los datos: los lotes orgánicos casi no reciben madurante y tienen un TCH parecido al de los
+convencionales, pero menos sacarosa (10.6\,\% contra 12.4\,\%), como también reporta la fuente.
 
 El ingenio necesita saber con anticipación qué lotes van a producir más y cuáles van a tener más
 azúcar, para planear el orden de corte, la molienda y el manejo de cada lote. Las dos variables
@@ -76,8 +79,8 @@ con lo que quedaron tres clases de unas 730 cosechas cada una.
 
 \textbf{Selección de variables.} Escogimos variables que se conocen antes de cosechar y que la
 Tarea 1 relaciona con el TCH o la sacarosa: zona, suelo, variedad, tipo de cultivo, edad al corte,
-número de corte, lluvias (del ciclo y de los dos meses antes del corte), riego, dosis y semanas de
-maduración, área y distancia al ingenio (16 en total). Sacamos 19 columnas que se calculan con el
+número de corte, vejez, tenencia, lluvias (del ciclo y de los dos meses antes del corte), riego,
+dosis y semanas de maduración, área y distancia al ingenio (16 en total). Sacamos 19 columnas que se calculan con el
 TCH o la sacarosa, o que se miden después de la cosecha, como \texttt{Rdto}, que tenía $r=0.97$ con
 la sacarosa. Si las dejábamos, el modelo se vería muy preciso pero no serviría en la práctica.
 También encontramos que \texttt{Cod.Estado\#} no es un identificador sino el número de corte. En
@@ -99,6 +102,13 @@ con la mediana dentro del modelo, calculada solo con los datos de entrenamiento.
 \item Quitamos las columnas con más del 60\,\% de vacíos (insumos, clima de estación y diatrea en
 \texttt{HISTORICO}).
 \end{itemize}
+
+\textbf{Distribuciones y relaciones.} El TCH y la sacarosa tienen forma de campana, con poca
+asimetría (0.13 y $-0.26$), aunque con colas algo más largas que una normal. Ninguna variable
+tiene una correlación mayor a 0.3 con los objetivos: las más claras son la edad al corte con el TCH
+($+0.29$) y la dosis de madurante ($+0.29$) y la lluvia de los dos meses previos ($-0.22$) con la
+sacarosa. Que las correlaciones sean bajas no quiere decir que las variables no sirvan, sino que su
+efecto no es en línea recta o depende de otras variables.
 
 \textbf{Datos atípicos.} Con el rango intercuartílico encontramos un 1.4\,\% de atípicos. Quitamos
 los lotes de semilla y los TCH fuera de 20--300 t/ha, que son errores de registro (300 filas). Los
@@ -129,7 +139,11 @@ cruzada fue XGBoost, y la prueba lo confirmó. En TCH, XGBoost obtuvo un RMSE de
 27.5 de la regresión lineal, y pasó de explicar el 27\,\% al 52\,\% de la variación. Esto sugiere
 que el efecto de cada variable sobre el TCH depende de las demás y no sigue una línea recta, como
 anticipamos en la Tarea 1. El error equivale a un 17\,\% del TCH promedio, parecido al 15\,\% que
-reportó un estudio en Brasil que además usaba imágenes satelitales \cite{luciano}.
+reportó un estudio en Brasil que además usaba imágenes satelitales \cite{luciano}. El resultado es
+estable: el RMSE de XGBoost cambió solo $\pm0.25$ t/ha entre las cinco vueltas de la validación
+cruzada, y el $R^2$ en prueba (0.52) quedó cerca del de validación cruzada (0.49). En entrenamiento
+el $R^2$ llega a 0.93, así que el modelo se aprende muy bien los lotes que ya vio; por eso escogimos
+con validación cruzada y no con el ajuste en entrenamiento.
 
 \begin{table}[t]
 \caption{Resultados de regresión. El escogido (negrita) es el de mejor validación cruzada.}
@@ -292,6 +306,11 @@ que hoy faltan en el 78\,\% de los registros; y datos de fertilización completo
 cada semana en una base de datos y el modelo podría volver a calcular la predicción de los lotes
 que se van a cosechar en el próximo mes, con una alerta para los de sacarosa baja. Después de
 cada cosecha se compararía lo predicho con lo real y, si el error crece, se volvería a entrenar.
+\item \emph{Selección de variables y regularización.} Quitar las variables que no aportaron según
+la ruta L1 y la importancia por permutación (por ejemplo, la dosis de madurante en \texttt{BD\_IPSA}
+y el número de riegos), y ajustar los parámetros de regularización de XGBoost (\texttt{lambda},
+\texttt{alpha}, submuestreo), que no exploramos, para reducir la diferencia entre el $R^2$ de
+entrenamiento y el de prueba.
 \item \emph{Mejor uso de los datos.} Corregir los errores de registro desde el origen (lluvias en
 0, edades imposibles) y probar modelos que tengan en cuenta el historial de cada lote.
 \end{itemize}
